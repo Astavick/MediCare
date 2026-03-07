@@ -56,6 +56,11 @@ export default function Reschedule() {
     )
     const snapshot = await getDocs(q)
     const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+    list.sort((a, b) => {
+      const timeA = new Date(`2000-01-01 ${a.timeLabel}`)
+      const timeB = new Date(`2000-01-01 ${b.timeLabel}`)
+      return timeA - timeB
+    })
     setSlots(list)
   }
 

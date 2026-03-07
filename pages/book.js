@@ -35,7 +35,7 @@ export default function Book() {
     setDoctors(list)
   }
 
-  async function fetchSlots(doctorId, date) {
+ async function fetchSlots(doctorId, date) {
     const q = query(
       collection(db, 'slots'),
       where('doctorId', '==', doctorId),
@@ -43,9 +43,13 @@ export default function Book() {
     )
     const snapshot = await getDocs(q)
     const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+    list.sort((a, b) => {
+      const timeA = new Date(`2000-01-01 ${a.timeLabel}`)
+      const timeB = new Date(`2000-01-01 ${b.timeLabel}`)
+      return timeA - timeB
+    })
     setSlots(list)
   }
-
   function handleDoctorSelect(doctor) {
     setSelectedDoctor(doctor)
     setSelectedSlot(null)

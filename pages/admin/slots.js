@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/router'
-import { collection, addDoc, getDocs, serverTimestamp } from 'firebase/firestore'
+import { collection, getDocs, deleteDoc, doc } from 'firebase/firestore'
 import { auth, db } from '../../lib/firebase'
 import Link from 'next/link'
 
@@ -9,14 +9,9 @@ const ADMIN_EMAIL = 'admin@medicare.co.ke'
 export default function Slots() {
   const router = useRouter()
   const [doctors, setDoctors] = useState([])
-  const [doctorId, setDoctorId] = useState('')
-  const [date, setDate] = useState('')
-  const [timeLabel, setTimeLabel] = useState('')
-  const [maxCapacity, setMaxCapacity] = useState(1)
   const [slots, setSlots] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [success, setSuccess] = useState('')
+  const [filterDoctor, setFilterDoctor] = useState('')
+  const [filterDate, setFilterDate] = useState('')
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((user) => {
@@ -41,34 +36,35 @@ export default function Slots() {
   async function fetchSlots() {
     const snapshot = await getDocs(collection(db, 'slots'))
     const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
+    list.sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date)
+      const timeA = new Date(`2000-01-01 ${a.timeLabel}`)
+      const timeB = new Date(`2000-01-01 ${b.timeLabel}`)
+      return timeA - timeB
+    })
     setSlots(list)
   }
 
-  async function handleAddSlot(e) {
-    e.preventDefault()
-    setError('')
-    setSuccess('')
-    setLoading(true)
+  async function handleDeleteSlot(slotId) {
+    if (!confirm('Are you sure you want to delete this slot?')) return
     try {
-      await addDoc(collection(db, 'slots'), {
-        doctorId,
-        date,
-        timeLabel,
-        maxCapacity: parseInt(maxCapacity),
-        currentBookings: 0,
-        createdAt: serverTimestamp()
-      })
-      setSuccess('Slot added successfully!')
-      setDoctorId('')
-      setDate('')
-      setTimeLabel('')
-      setMaxCapacity(1)
+      await deleteDoc(doc(db, 'slots', slotId))
       fetchSlots()
     } catch (err) {
-      setError('Failed to add slot. Please try again.')
+      alert('Failed to delete slot.')
     }
-    setLoading(false)
   }
+
+  function getDoctorName(id) {
+    const doctor = doctors.find(d => d.id === id)
+    return doctor ? doctor.fullName : 'Unknown'
+  }
+
+  const filteredSlots = slots.filter(slot => {
+    const matchDoctor = filterDoctor ? slot.doctorId === filterDoctor : true
+    const matchDate = filterDate ? slot.date === filterDate : true
+    return matchDoctor && matchDate
+  })
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -80,87 +76,69 @@ export default function Slots() {
       </nav>
 
       <div className="max-w-4xl mx-auto p-6">
-        <h2 className="text-2xl font-bold text-blue-900 mb-6">Configure Slots</h2>
+        <h2 className="text-2xl font-bold text-blue-900 mb-6">View Slots</h2>
 
-        <div className="bg-white rounded-2xl shadow p-6 mb-8">
-          <h3 className="text-lg font-bold text-blue-900 mb-4">Add New Slot</h3>
-          <form onSubmit={handleAddSlot} className="space-y-4">
-
+        <div className="bg-white rounded-2xl shadow p-6">
+          <div className="grid grid-cols-2 gap-4 mb-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Select Doctor</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Filter by Doctor</label>
               <select
-                value={doctorId}
-                onChange={(e) => setDoctorId(e.target.value)}
+                value={filterDoctor}
+                onChange={(e) => setFilterDoctor(e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
               >
-                <option value="">-- Select a doctor --</option>
+                <option value="">All Doctors</option>
                 {doctors.map((doctor) => (
                   <option key={doctor.id} value={doctor.id}>
-                    {doctor.fullName} — {doctor.specialization}
+                    {doctor.fullName}
                   </option>
                 ))}
               </select>
             </div>
-
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Filter by Date</label>
               <input
                 type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
+                value={filterDate}
+                onChange={(e) => setFilterDate(e.target.value)}
                 className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                required
               />
             </div>
+          </div>
 
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Time Slot</label>
-              <input
-                type="text"
-                value={timeLabel}
-                onChange={(e) => setTimeLabel(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="e.g. 09:00 AM"
-                required
-              />
-            </div>
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Max Patients</label>
-              <input
-                type="number"
-                value={maxCapacity}
-                onChange={(e) => setMaxCapacity(e.target.value)}
-                className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                min="1"
-                required
-              />
-            </div>
-
-            {error && <p className="text-red-500 text-sm">{error}</p>}
-            {success && <p className="text-green-500 text-sm">{success}</p>}
-
+          {filterDate || filterDoctor ? (
             <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-blue-700 text-white py-2 rounded-lg font-semibold hover:bg-blue-800 transition disabled:opacity-50"
+              onClick={() => { setFilterDoctor(''); setFilterDate('') }}
+              className="text-sm text-red-500 hover:underline mb-4 block"
             >
-              {loading ? 'Adding...' : 'Add Slot'}
+              Clear filters
             </button>
-          </form>
-        </div>
+          ) : null}
 
-        <div className="bg-white rounded-2xl shadow p-6">
-          <h3 className="text-lg font-bold text-blue-900 mb-4">Existing Slots</h3>
-          {slots.length === 0 ? (
-            <p className="text-gray-500 text-sm">No slots configured yet.</p>
+          <p className="text-sm text-gray-500 mb-4">{filteredSlots.length} slots found</p>
+
+          {filteredSlots.length === 0 ? (
+            <p className="text-gray-500 text-sm">No slots found.</p>
           ) : (
             <div className="space-y-3">
-              {slots.map((slot) => (
-                <div key={slot.id} className="border border-gray-200 rounded-lg p-4">
-                  <p className="font-semibold text-blue-900">{slot.timeLabel} — {slot.date}</p>
-                  <p className="text-sm text-gray-500">Capacity: {slot.currentBookings}/{slot.maxCapacity}</p>
+              {filteredSlots.map((slot) => (
+                <div key={slot.id} className="border border-gray-200 rounded-lg p-4 flex justify-between items-center">
+                  <div>
+                    <p className="font-semibold text-blue-900">{slot.timeLabel} — {slot.date}</p>
+                    <p className="text-sm text-gray-500">{getDoctorName(slot.doctorId)}</p>
+                    <p className="text-sm text-gray-400">
+                      Capacity: {slot.currentBookings}/{slot.maxCapacity}
+                      {slot.currentBookings >= slot.maxCapacity && (
+                        <span className="ml-2 text-red-500 font-medium">Full</span>
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleDeleteSlot(slot.id)}
+                    className="text-xs text-red-500 border border-red-300 rounded-lg px-3 py-1 hover:bg-red-50 transition"
+                  >
+                    Delete
+                  </button>
                 </div>
               ))}
             </div>
