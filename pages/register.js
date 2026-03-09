@@ -3,6 +3,7 @@ import { useRouter } from 'next/router'
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth'
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from '../lib/firebase'
+import Link from 'next/link'
 
 export default function Register() {
   const router = useRouter()
@@ -138,9 +139,9 @@ export default function Register() {
 
         <p className="text-center text-sm text-gray-500 mt-4">
           Already have an account?{' '}
-          <a href="/" className="text-blue-700 font-medium hover:underline">
+          <Link href="/" className="text-blue-700 font-medium hover:underline">
             Login here
-          </a>
+          </Link>
         </p>
       </div>
     </div>

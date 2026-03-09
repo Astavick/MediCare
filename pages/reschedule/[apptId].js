@@ -28,12 +28,13 @@ export default function Reschedule() {
       }
     })
     return () => unsubscribe()
-  }, [])
+  }, [router])
 
   useEffect(() => {
     if (apptId) fetchAppointment()
-  }, [apptId])
+  }, [apptId, fetchAppointment])
 
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   async function fetchAppointment() {
     const docRef = doc(db, 'appointments', apptId)
     const docSnap = await getDoc(docRef)

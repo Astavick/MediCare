@@ -3,6 +3,7 @@ import { useRouter } from 'next/router'
 import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth'
 import { doc, setDoc, getDoc, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from '../lib/firebase'
+import Link from 'next/link'
 
 const ADMIN_EMAIL = 'admin@medicare.co.ke'
 
@@ -89,7 +90,7 @@ export default function Login() {
             </div>
             <div>
               <h3 className="font-semibold text-white">Immunization Passport</h3>
-              <p className="text-blue-200 text-sm">Track your child's complete vaccination history against Kenya's national schedule.</p>
+              <p className="text-blue-200 text-sm">Track your child&apos;s complete vaccination history against Kenya&apos;s national schedule.</p>
             </div>
           </div>
 
@@ -101,7 +102,7 @@ export default function Login() {
             </div>
             <div>
               <h3 className="font-semibold text-white">Overdue Vaccine Alerts</h3>
-              <p className="text-blue-200 text-sm">Get instant alerts when your child's vaccines are overdue or coming up soon.</p>
+              <p className="text-blue-200 text-sm">Get instant alerts when your child&apos;s vaccines are overdue or coming up soon.</p>
             </div>
           </div>
 
@@ -186,10 +187,10 @@ export default function Login() {
           </button>
 
           <p className="text-center text-sm text-gray-500 mt-4">
-            Don't have an account?{' '}
-            <a href="/register" className="text-blue-700 font-medium hover:underline">
+            Don&apos;t have an account?{' '}
+            <Link href="/register" className="text-blue-700 font-medium hover:underline">
               Register here
-            </a>
+            </Link>
           </p>
         </div>
       </div>
